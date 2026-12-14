@@ -20,7 +20,7 @@ gold = [
     {"id": 13, "type": "exact", "q": "What is the latest complaint year?", "a": int(df.complaint_year.max())},
     {"id": 14, "type": "exact", "q": "Which vehicle make has the most complaints?", "a": df.vehicle_make.value_counts().idxmax()},
     {"id": 15, "type": "exact", "q": "How many distinct component families are there?", "a": int(df.component_family.nunique())},
-    {"id": 16, "type": "exact", "q": "How many complaints have event_observed equal to 1?", "a": int(df.event_observed.sum())},
+    {"id": 16, "type": "exact", "q": "How many complaints have a severity_score above 0?", "a": int((df.severity_score > 0).sum())},
     {"id": 17, "type": "exact", "q": "What is the mean years_to_failure, rounded to 2 decimals?", "a": round(float(df.years_to_failure.mean()), 2)},
     {"id": 18, "type": "ambiguous", "q": "How many complaints involve the fuel system?", "a": fuel, "note": "Two labels exist: FUEL SYSTEM and FUEL/PROPULSION SYSTEM. Answer should state the split or the combined count."},
     {"id": 19, "type": "unanswerable", "q": "What is the average repair cost per complaint?", "a": "Not in the documents"},
