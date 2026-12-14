@@ -66,4 +66,3 @@ Data files (*.csv, *.json) are not stored in this repository.
 
 ![Pipeline](pipeline.svg)
 
-The diagram shows the planned steps, from IAM setup through the EC2 deployment and monitoring.
