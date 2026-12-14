@@ -2,7 +2,6 @@
 
 A small question-answering system over the NHTSA vehicle complaint data (10,476 complaints). It answers counts and averages with pandas, abstains when the data can't answer, and returns text claims only when each claim passes a check.
 
-![Pipeline](pipeline.svg)
 
 ## How it works
 
@@ -68,5 +67,4 @@ Data files (*.csv, *.json) are not stored in this repository.
 
 The architecture shows the production system on AWS: the app runs in a Docker container on EC2, reads data from S3, calls Haiku on Bedrock, and sends logs to CloudWatch. The server uses an IAM role instead of access keys.
 
-![Pipeline](pipeline.svg)
 
