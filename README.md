@@ -2,6 +2,8 @@
 
 A small question-answering system over the NHTSA vehicle complaint data (10,476 complaints). It answers counts and averages with pandas, abstains when the data can't answer, and returns text claims only when each claim passes a check.
 
+![Pipeline](pipeline.svg)
+
 
 ## How it works
 
