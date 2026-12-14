@@ -64,5 +64,9 @@ Data files (*.csv, *.json) are not stored in this repository.
 
 ## Architecture
 
+![Architecture](architecture.svg)
+
+The architecture shows the production system on AWS: the app runs in a Docker container on EC2, reads data from S3, calls Haiku on Bedrock, and sends logs to CloudWatch. The server uses an IAM role instead of access keys.
+
 ![Pipeline](pipeline.svg)
 
