@@ -1,0 +1,7 @@
+data/
+*.json
+*.csv
+__pycache__/
+*.pyc
+answer.json
+_tmp_answer.json
