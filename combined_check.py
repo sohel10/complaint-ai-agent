@@ -4,8 +4,6 @@ import re
 
 import boto3
 
-claims = json.load(open("fresh_claims.json"))
-labels = {1:"N",2:"N",3:"N",4:"N",5:"N",6:"Y",7:"N",8:"Y",9:"N",10:"Y",11:"N",12:"Y",13:"Y",14:"Y",15:"Y",16:"N",17:"N",18:"N",19:"N",20:"N",21:"N",22:"Y",23:"N",24:"Y",25:"Y",26:"N",27:"Y",28:"N",29:"Y",30:"Y",31:"Y",32:"N",33:"Y",34:"N",35:"N",36:"N",37:"N",38:"Y",39:"N",40:"Y",41:"N",42:"N",43:"N",44:"N",45:"N"}
 COMMON = {"I", "OEM", "A", "The", "At", "When", "After", "Total", "Brakes", "Opening", "Window",
           "Battery", "Engine", "Car", "Vehicle", "Brake", "Steering", "Airbag", "Fire",
           "Transmission", "Power", "Front", "Rear", "Passenger", "Driver", "Owner", "Seat"}
@@ -14,10 +12,12 @@ WORDNUM = {"one": "1", "two": "2", "three": "3", "four": "4", "five": "5", "six"
            "eight": "8", "nine": "9", "ten": "10", "eleven": "11", "twelve": "12", "twenty": "20",
            "thirty": "30", "forty": "40", "fifty": "50", "hundred": "100"}
 client = boto3.client("bedrock-runtime", region_name=os.environ.get("AWS_REGION", "us-east-1"))
-MODEL = os.environ["BEDROCK_MODEL_ID"]
+MODEL = os.environ.get("BEDROCK_MODEL_ID", "")
+
 
 def strip_commas(s):
     return re.sub(r"(?<=\d),(?=\d)", "", s)
+
 
 def gate(c):
     claim = strip_commas(c["claim"])
@@ -41,6 +41,7 @@ def gate(c):
             missing.append("place " + p)
     return missing
 
+
 SPLIT = """Split the claim into its separate factual statements. Each statement must be one fact that can be checked on its own.
 Reply with one JSON object only: {{"facts": ["...", "..."]}}
 
@@ -55,6 +56,7 @@ Reply with one JSON object only: {{"status": "STATED"}} or {{"status": "PARTIAL"
 Fact: {fact}
 Quote: {quote}"""
 
+
 def ask(prompt, max_tokens=300):
     r = client.converse(
         modelId=MODEL,
@@ -63,6 +65,7 @@ def ask(prompt, max_tokens=300):
     )
     return r["output"]["message"]["content"][0]["text"]
 
+
 def parse(reply, key):
     m = re.search(r"\{.*\}", reply, re.S)
     try:
@@ -70,22 +73,30 @@ def parse(reply, key):
     except Exception:
         return None
 
-agree = 0
-misses = []
-for c in claims:
-    g = gate(c)
-    if g:
-        verdict, source = "NOT_SUPPORTED", "gate: " + ", ".join(g)
-    else:
-        facts = parse(ask(SPLIT.format(claim=c["claim"])), "facts") or [c["claim"]]
-        statuses = [parse(ask(CHECK.format(fact=f, quote=c["quote"]), 60), "status") or "NOT_STATED" for f in facts]
-        verdict = "SUPPORTED" if all(s == "STATED" for s in statuses) else "NOT_SUPPORTED"
-        source = "judge " + str(statuses)
-    want = "SUPPORTED" if labels[c["id"]] == "Y" else "NOT_SUPPORTED"
-    ok = verdict == want
-    agree += ok
-    if not ok:
-        misses.append(c["id"])
-    print("MATCH" if ok else "MISS", c["id"], "| combined:", verdict, "| hand:", want, "|", source)
-print(f"\n{agree}/{len(claims)} agree")
-print("misses:", misses)
+
+def main():
+    claims = json.load(open("fresh_claims.json"))
+    labels = {1:"N",2:"N",3:"N",4:"N",5:"N",6:"Y",7:"N",8:"Y",9:"N",10:"Y",11:"N",12:"Y",13:"Y",14:"Y",15:"Y",16:"N",17:"N",18:"N",19:"N",20:"N",21:"N",22:"Y",23:"N",24:"Y",25:"Y",26:"N",27:"Y",28:"N",29:"Y",30:"Y",31:"Y",32:"N",33:"Y",34:"N",35:"N",36:"N",37:"N",38:"Y",39:"N",40:"Y",41:"N",42:"N",43:"N",44:"N",45:"N"}
+    agree = 0
+    misses = []
+    for c in claims:
+        g = gate(c)
+        if g:
+            verdict, source = "NOT_SUPPORTED", "gate: " + ", ".join(g)
+        else:
+            facts = parse(ask(SPLIT.format(claim=c["claim"])), "facts") or [c["claim"]]
+            statuses = [parse(ask(CHECK.format(fact=f, quote=c["quote"]), 60), "status") or "NOT_STATED" for f in facts]
+            verdict = "SUPPORTED" if all(s == "STATED" for s in statuses) else "NOT_SUPPORTED"
+            source = "judge " + str(statuses)
+        want = "SUPPORTED" if labels[c["id"]] == "Y" else "NOT_SUPPORTED"
+        ok = verdict == want
+        agree += ok
+        if not ok:
+            misses.append(c["id"])
+        print("MATCH" if ok else "MISS", c["id"], "| combined:", verdict, "| hand:", want, "|", source)
+    print(f"\n{agree}/{len(claims)} agree")
+    print("misses:", misses)
+
+
+if __name__ == "__main__":
+    main()

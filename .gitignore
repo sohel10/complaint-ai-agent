@@ -5,3 +5,4 @@ __pycache__/
 *.pyc
 answer.json
 _tmp_answer.json
+logs/
