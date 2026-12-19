@@ -1,3 +1,4 @@
+import answer_vin
 import json
 import sys
 from typing import TypedDict
@@ -25,9 +26,17 @@ class State(TypedDict, total=False):
 
 
 def route_node(s):
+    vin = answer_vin.extract_vin(s["question"])
+    if vin:
+        return {"op": "vin", "args": {"vin": vin}, "term": vin, "tried": [], "attempts": 0, "claims": []}
     op, args = agents.router_agent(s["question"])
     term = args.get("term") or args.get("text") or s["question"]
     return {"op": op, "args": args, "term": term, "tried": [], "attempts": 0, "claims": []}
+
+
+def vin_node(s):
+    result = answer_vin.lookup(s["args"]["vin"])
+    return {"answer": result["answer"], "path": "vin agent", "attempts": 1}
 
 
 def data_node(s):
@@ -78,6 +87,8 @@ def abstain_node(s):
 
 
 def after_route(s):
+    if s["op"] == "vin":
+        return "vin"
     if s["op"] == "abstain":
         return "abstain"
     if s["op"] != "count_text":
@@ -103,11 +114,13 @@ builder.add_node("verify", verify_node)
 builder.add_node("retry", retry_node)
 builder.add_node("finish", finish_node)
 builder.add_node("abstain", abstain_node)
+builder.add_node("vin", vin_node)
 builder.add_edge(START, "route")
-builder.add_conditional_edges("route", after_route, {"abstain": "abstain", "data": "data", "text": "text"})
+builder.add_conditional_edges("route", after_route, {"abstain": "abstain", "data": "data", "text": "text", "vin": "vin"})
 builder.add_edge("text", "verify")
 builder.add_conditional_edges("verify", after_verify, {"finish": "finish", "retry": "retry", "abstain": "abstain"})
 builder.add_edge("retry", "text")
+builder.add_edge("vin", END)
 builder.add_edge("data", END)
 builder.add_edge("finish", END)
 builder.add_edge("abstain", END)

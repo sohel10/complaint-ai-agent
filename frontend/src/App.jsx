@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react'
+import ReactMarkdown from 'react-markdown'
 import { BarChart, Bar, LineChart, Line, XAxis, YAxis, Tooltip, ResponsiveContainer, Cell } from 'recharts'
 import './App.css'
 
@@ -198,7 +199,7 @@ export default function App() {
                 <>
                   <div className="trace-meta">
                     <span>Path: {answer.path}</span>
-                    {answer.attempts > 1 && <span> · Attempts: {answer.attempts}</span>}
+                    <span className={(answer.attempts || 1) > 1 ? "attempt-badge retried" : "attempt-badge"}>Attempt {answer.attempts || 1}{(answer.attempts || 1) > 1 ? " (retried)" : ""}</span>
                     {answer.terms_tried && <span> · Terms: {answer.terms_tried.join(', ')}</span>}
                   </div>
 
@@ -220,7 +221,7 @@ export default function App() {
                       ))}
                     </div>
                   ) : (
-                    <div className="answer-text">{answer.answer}</div>
+                    <div className="answer-text"><ReactMarkdown>{answer.answer}</ReactMarkdown></div>
                   )}
                 </>
               )}

@@ -1,3 +1,4 @@
+import answer_vin
 import json
 import os
 import re
@@ -68,6 +69,12 @@ def run(op, args):
     return "abstain", "Not in the documents"
 
 def route(q):
+    vin = answer_vin.extract_vin(q)
+    if vin:
+        result = answer_vin.lookup(vin)
+        result["path"] = "vin"
+        result["attempts"] = 1
+        return result
     try:
         out = ask_model(q)
         return run(out.get("op", "abstain"), out.get("args", {}))
