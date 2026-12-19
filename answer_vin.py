@@ -41,4 +41,16 @@ def lookup(vin: str):
         inferenceConfig={"maxTokens": 512, "temperature": 0}
     )
     answer = resp["output"]["message"]["content"][0]["text"]
-    return {"answer": answer, "vin": vin, "count": count, "claims": []}
+    # chart data from filtered rows
+    comp_counts = rows["component_family"].value_counts().head(10)
+    chart_components = [{"name": str(k), "count": int(v)} for k, v in comp_counts.items()]
+    year_counts = rows["complaint_year"].value_counts().sort_index()
+    chart_years = [{"year": int(k), "count": int(v)} for k, v in year_counts.items()]
+    severity = {
+        "crashes": int(rows["crash"].sum()),
+        "fires": int(rows["fire"].sum()),
+        "injuries": int(rows["numberOfInjuries"].sum()),
+        "deaths": int(rows["numberOfDeaths"].sum()),
+    }
+    return {"answer": answer, "vin": vin, "count": count, "claims": [],
+            "chart_components": chart_components, "chart_years": chart_years, "severity": severity}

@@ -23,6 +23,12 @@ class State(TypedDict, total=False):
     claims: list
     answer: str
     path: str
+    chart_components: list
+    chart_years: list
+    severity: dict
+    chart_components: list
+    chart_years: list
+    severity: dict
 
 
 def route_node(s):
@@ -36,7 +42,10 @@ def route_node(s):
 
 def vin_node(s):
     result = answer_vin.lookup(s["args"]["vin"])
-    return {"answer": result["answer"], "path": "vin agent", "attempts": 1}
+    return {"answer": result["answer"], "path": "vin agent", "attempts": 1,
+            "chart_components": result.get("chart_components", []),
+            "chart_years": result.get("chart_years", []),
+            "severity": result.get("severity", {})}
 
 
 def data_node(s):
@@ -130,7 +139,10 @@ app = builder.compile()
 def answer_question_graph(question):
     out = app.invoke({"question": question})
     result = {"answer": out["answer"], "path": out["path"], "attempts": out.get("attempts", 0),
-              "terms_tried": out.get("tried", [])}
+              "terms_tried": out.get("tried", []),
+              "chart_components": out.get("chart_components", []),
+              "chart_years": out.get("chart_years", []),
+              "severity": out.get("severity", {})}
     if out.get("claims"):
         result["claims"] = out["claims"]
     return result

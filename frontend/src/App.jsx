@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react'
 import ReactMarkdown from 'react-markdown'
-import { BarChart, Bar, LineChart, Line, XAxis, YAxis, Tooltip, ResponsiveContainer, Cell } from 'recharts'
+import { BarChart, Bar, LineChart, Line, XAxis, YAxis, Tooltip, ResponsiveContainer, Cell, Legend } from 'recharts'
 import './App.css'
 
 const API = 'http://localhost:8000'
@@ -146,6 +146,23 @@ export default function App() {
               </LineChart>
             </ResponsiveContainer>
           </div>
+          {summary.severity && (
+            <>
+              <h2>Crashes & fires by component</h2>
+              <div className="chart-box">
+                <ResponsiveContainer width="100%" height={340}>
+                  <BarChart data={summary.severity} layout="vertical" margin={{ left: 120, right: 20 }}>
+                    <XAxis type="number" tick={{ fill:'#8b8f98', fontSize:12 }} />
+                    <YAxis type="category" dataKey="name" tick={{ fill:'#e9e6df', fontSize:12 }} width={110} />
+                    <Tooltip contentStyle={{ background:'#171a21', border:'1px solid #262a33', color:'#e9e6df' }} />
+                    <Bar dataKey="crashes" fill="#e8a33d" name="Crashes" radius={[0,3,3,0]} />
+                    <Bar dataKey="fires" fill="#ef4444" name="Fires" radius={[0,3,3,0]} />
+                    <Legend wrapperStyle={{ color:'#8b8f98' }} />
+                  </BarChart>
+                </ResponsiveContainer>
+              </div>
+            </>
+          )}
         </section>
       )}
 
@@ -223,6 +240,44 @@ export default function App() {
                   ) : (
                     <div className="answer-text"><ReactMarkdown>{answer.answer}</ReactMarkdown></div>
                   )}
+
+                  {answer.path === "vin agent" && answer.chart_components && answer.chart_components.length > 0 && (
+                    <div className="vin-charts">
+                      <h3>Complaint Breakdown</h3>
+                      <div className="chart-row">
+                        <div className="chart-box">
+                          <h4>By Component</h4>
+                          <ResponsiveContainer width="100%" height={250}>
+                            <BarChart data={answer.chart_components} layout="vertical" margin={{left:80,right:20,top:5,bottom:5}}>
+                              <XAxis type="number" stroke="#aaa" />
+                              <YAxis type="category" dataKey="name" stroke="#aaa" width={75} tick={{fontSize:11}} />
+                              <Tooltip contentStyle={{background:'#1e1e1e',border:'1px solid #444'}} />
+                              <Bar dataKey="count" fill="#d4915e" radius={[0,4,4,0]} />
+                            </BarChart>
+                          </ResponsiveContainer>
+                        </div>
+                        <div className="chart-box">
+                          <h4>By Year</h4>
+                          <ResponsiveContainer width="100%" height={250}>
+                            <LineChart data={answer.chart_years} margin={{left:10,right:20,top:5,bottom:5}}>
+                              <XAxis dataKey="year" stroke="#aaa" />
+                              <YAxis stroke="#aaa" />
+                              <Tooltip contentStyle={{background:'#1e1e1e',border:'1px solid #444'}} />
+                              <Line type="monotone" dataKey="count" stroke="#d4915e" strokeWidth={2} dot={{r:4,fill:'#d4915e'}} />
+                            </LineChart>
+                          </ResponsiveContainer>
+                        </div>
+                      </div>
+                      {answer.severity && (
+                        <div className="severity-row">
+                          <div className="sev-card"><span className="sev-val">{answer.severity.crashes}</span><span className="sev-label">Crashes</span></div>
+                          <div className="sev-card"><span className="sev-val">{answer.severity.fires}</span><span className="sev-label">Fires</span></div>
+                          <div className="sev-card"><span className="sev-val">{answer.severity.injuries}</span><span className="sev-label">Injuries</span></div>
+                          <div className="sev-card"><span className="sev-val">{answer.severity.deaths}</span><span className="sev-label">Deaths</span></div>
+                        </div>
+                      )}
+                    </div>
+                  )}
                 </>
               )}
             </div>
@@ -258,6 +313,23 @@ export default function App() {
               </tbody>
             </table>
           </div>
+          {summary.severity && (
+            <>
+              <h2>Crashes & fires by component</h2>
+              <div className="chart-box">
+                <ResponsiveContainer width="100%" height={340}>
+                  <BarChart data={summary.severity} layout="vertical" margin={{ left: 120, right: 20 }}>
+                    <XAxis type="number" tick={{ fill:'#8b8f98', fontSize:12 }} />
+                    <YAxis type="category" dataKey="name" tick={{ fill:'#e9e6df', fontSize:12 }} width={110} />
+                    <Tooltip contentStyle={{ background:'#171a21', border:'1px solid #262a33', color:'#e9e6df' }} />
+                    <Bar dataKey="crashes" fill="#e8a33d" name="Crashes" radius={[0,3,3,0]} />
+                    <Bar dataKey="fires" fill="#ef4444" name="Fires" radius={[0,3,3,0]} />
+                    <Legend wrapperStyle={{ color:'#8b8f98' }} />
+                  </BarChart>
+                </ResponsiveContainer>
+              </div>
+            </>
+          )}
         </section>
       )}
 
