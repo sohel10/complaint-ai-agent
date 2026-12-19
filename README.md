@@ -1,72 +1,151 @@
-# Complaint agent (version 1)
+# Complaint AI Agent
 
-A small question-answering system over the NHTSA vehicle complaint data (10,476 complaints). It answers counts and averages with pandas, abstains when the data can't answer, and returns text claims only when each claim passes a check.
+A grounded question-answering system over 10,476 NHTSA vehicle safety complaints. The system answers count/average queries with pandas (never the LLM), retrieves text claims with source verification, and looks up any vehicle by VIN — all orchestrated by a multi-agent supervisor built on LangGraph.
 
-![Pipeline](pipeline.svg)
+**Live demo:** React dashboard with real-time agent trace, claim cards, and VIN analytics charts.
 
+![Architecture](architecture.png)
 
-## How it works
+---
 
-1. **Router (Haiku on AWS Bedrock).** Picks one operation from a fixed list. The model never does the math.
-2. **Count or average.** pandas computes the answer from the CSV on your machine.
-3. **Text search.** Finds complaints containing all the words in the search term, then Haiku writes claims, each with a complaint ID and an exact quote.
-4. **Code gate.** Rejects a claim if it names a number, vehicle, or place that isn't in its quote.
-5. **LLM judge.** Splits each claim into facts and checks each fact against its quote. A claim passes only if every fact is fully stated.
-6. **Abstain.** If no claim passes, the system answers "Not in the documents."
+## Multi-Agent Architecture
 
-## Files
+Five specialized agents coordinate through a LangGraph supervisor graph:
 
-- `model_router.py`: the router and its prompt.
-- `supervisor.py`: runs the full pipeline for one question.
-- `answer_text.py`: retrieval and claim writing.
-- `verify_claims.py`: quote and number checks.
-- `combined_check.py`: code gate plus judge, measured against hand labels.
-- `heldout_set_v2.json`, `heldout_set_v3.json`, `text_heldout.json`: fixed test sets.
-
-## Results (version 1, frozen)
-
-| Test | Result |
+| Agent | Role |
 |---|---|
-| Router, held-out v3 (10 items) | 10/10 |
-| Supervisor, text and count set (7 items) | 7/7 |
-| Text held-out set (7 items) | 7/7 |
-| Combined check, fresh set (47 claims, labeled before the run) | 35/47 agree |
+| **Router** | Claude Haiku (AWS Bedrock) classifies the question into one of four paths |
+| **Data Agent** | Pandas computes counts and averages directly from CSV — the model never does arithmetic |
+| **Text Agent** | Keyword search finds matching complaints, Haiku writes claims with complaint IDs and exact quotes |
+| **VIN Agent** | Extracts VIN from the question, pulls that vehicle's complaint history, summarizes with quotes |
+| **Verifier** | Code gate + LLM judge — rejects claims that add numbers, vehicles, or places not in the quote |
 
-On the fresh set, 17 claims were accepted. 15 were supported and 2 were not, so **88% of accepted claims were correct**. The system rejected 10 of the 25 supported claims, which means it gives up some correct answers to avoid wrong ones.
+The supervisor retries failed text queries (up to 2 attempts) and abstains when the data cannot answer.
 
-## Known limits
+---
 
-- The two wrong acceptances were causal claims ("because," "nearly caused") that the quote describes but doesn't state as cause.
-- The strict standard rejects paraphrases, so coverage is lower than it could be.
-- The fresh set is small and was labeled by one person.
-- Any change to the prompt, gate, or judge needs a new test set labeled before the run.
+## Verification Pipeline
 
-## Next steps
+Every text claim passes through two independent checks:
 
-- Add causal-word checks, and test them on a new set.
-- Move the pipeline to AWS: S3 for data, a container, and EC2 with an IAM role instead of access keys.
+1. **Code gate** — Rejects if the claim names a number, vehicle, or place not found in the source quote
+2. **LLM judge** — Splits the claim into atomic facts and checks each against the quote; a claim passes only if every fact is fully stated
 
-## How to run
+**Validation results (frozen):**
 
-Install the dependencies:
+| Metric | Result |
+|---|---|
+| Data path accuracy | 20/20 exact match |
+| Text precision | 88% (15/17 accepted claims correct) |
+| Text recall | 60% (strict by design — rejects paraphrases) |
+| Router accuracy | 10/10 on held-out set |
 
+The two incorrect acceptances were causal claims ("because," "nearly caused") where the quote describes but doesn't explicitly state causation.
+
+---
+
+## Tech Stack
+
+- **Backend:** FastAPI + Uvicorn
+- **Frontend:** React (Vite 5) + Recharts
+- **LLM:** Claude Haiku 4.5 via AWS Bedrock Converse API
+- **Orchestration:** LangGraph 1.2 (state machine with conditional edges)
+- **Monitoring:** Prometheus metrics + Grafana dashboards
+- **Data:** 10,476 NHTSA complaints (CSV, not stored in repo)
+
+---
+
+## Features
+
+### Ask Tab (Primary Interface)
+- Real-time agent trace animation showing each step (routing → extraction → verification → answer)
+- Claim cards with source quotes and pass/fail indicators
+- Retry/attempt indicator for failed verifications
+- VIN query charts: component breakdown, complaint timeline, severity summary (Recharts)
+
+### Monitoring Tab
+- System health cards: average latency, verified answers, abstentions, retries
+- Recent queries table with path, timing, and status
+
+### Production Monitoring
+- `/health` — checks CSV loaded (row count) + Bedrock client reachable
+- `/metrics` — Prometheus-format endpoint exposing:
+  - `agent_requests_total` (by path: data/text/vin/abstain)
+  - `agent_request_seconds` (latency histogram with p50/p95)
+  - `agent_errors_total`
+  - `agent_verify_pass_total` / `agent_verify_fail_total`
+- Grafana dashboard with 4 panels: request rate, latency percentiles, error rate, verification pass/fail
+
+---
+
+## Project Structure
+
+```
+complaint_agent/
+├── api.py                  # FastAPI backend with Prometheus metrics
+├── graph.py                # LangGraph supervisor (state machine)
+├── model_router.py         # Bedrock Haiku router
+├── answer_text.py          # Keyword search + claim generation
+├── answer_vin.py           # VIN lookup with chart data
+├── combined_check.py       # Code gate + LLM judge
+├── verify_claims.py        # Quote and number verification
+├── monitoring/
+│   └── prometheus.yml      # Prometheus scrape config
+├── frontend/
+│   └── src/
+│       ├── App.jsx         # React dashboard (Ask + Monitoring tabs)
+│       └── App.css         # Dark editorial theme
+├── heldout_set_v2.json     # Test sets (not in repo)
+├── heldout_set_v3.json
+└── text_heldout.json
+```
+
+---
+
+## How to Run
+
+### Prerequisites
+- Python 3.10+, Node.js 18+
+- AWS credentials configured for Bedrock (`us-east-1`)
+- NHTSA complaint CSV in `data/processed/`
+
+### Backend
+```bash
 pip install -r requirements.txt
+uvicorn api:app --host 0.0.0.0 --port 8000
+```
 
-Run the scripts in this order:
+### Frontend
+```bash
+cd frontend
+npm install
+npm run dev
+```
+Open `http://localhost:5173`
 
-1. build_gold_set.py: builds the pandas baseline questions from the local CSV.
-2. score_pandas_only.py: scores the pandas baseline (no AWS needed).
-3. make_heldout_v3.py and make_text_heldout.py: write the local test sets. These files stay on your machine.
-4. model_router.py: sends a question to Haiku on AWS Bedrock and prints the chosen operation. Requires AWS credentials.
-5. supervisor.py: answers a full question. Text questions pass through the claim checks.
-6. test_supervisor.py and test_text_heldout.py: run the tests. combined_check.py runs the claim judge.
+### Monitoring (optional)
+```bash
+docker run -d --name prometheus -p 9090:9090 \
+  -v $(pwd)/monitoring/prometheus.yml:/etc/prometheus/prometheus.yml \
+  prom/prometheus
 
-Data files (*.csv, *.json) are not stored in this repository.
+docker run -d --name grafana -p 3000:3000 grafana/grafana
+```
 
-## Architecture
+---
 
-![Architecture](architecture.svg)
+## Design Decisions
 
-The architecture shows the production system on AWS: the app runs in a Docker container on EC2, reads data from S3, calls Haiku on Bedrock, and sends logs to CloudWatch. The server uses an IAM role instead of access keys.
+- **No embeddings, no chunks** — plain keyword search over all 10,476 rows. The model sees at most 5 short complaints per query.
+- **Pandas handles all arithmetic** — the LLM routes and summarizes but never computes counts or averages.
+- **Strict verification over coverage** — 88% precision at the cost of 60% recall, appropriate for a safety domain where wrong answers carry real risk.
+- **Verification rate as drift proxy** — no trained model to drift, but the pass/fail ratio on the LLM judge serves as a behavioral monitoring signal.
 
+---
 
+## Known Limits
+
+- Two causal claims slipped through verification (quote describes but doesn't state causation)
+- Strict matching rejects valid paraphrases, reducing recall
+- Validation sets are small and single-annotator
+- Any prompt, gate, or judge change requires a new test set labeled before the run
