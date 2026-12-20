@@ -4,7 +4,7 @@ A grounded question-answering system over 10,476 NHTSA vehicle safety complaints
 
 **Live demo:** React dashboard with real-time agent trace, claim cards, and VIN analytics charts.
 
-![Architecture](architecture.png)
+![Evaluation pipeline blueprint](docs/images/pipeline_blueprint.png)
 
 ---
 
