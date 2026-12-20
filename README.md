@@ -6,6 +6,10 @@ A grounded question-answering system over 10,476 NHTSA vehicle safety complaints
 
 ![Evaluation pipeline blueprint](docs/images/pipeline_blueprint.png)
 
+**Agent demo:** trace, claim cards, and VIN charts
+
+![Agent demo](docs/images/agent_demo.gif)
+
 ---
 
 ## Multi-Agent Architecture
